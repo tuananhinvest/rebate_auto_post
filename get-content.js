@@ -12,13 +12,8 @@ const input = require("input");
 const apiId = Number(process.env.TELEGRAM_API_ID);
 const apiHash = process.env.TELEGRAM_API_HASH;
 const sessionString = process.env.TELEGRAM_SESSION;
-
-const GROUPS = [
-    "-1002494162336",
-    "-5125359663",
-];
-
 const CHANNEL_ID = process.env.TELEGRAM_CHANNEL_ID;
+GROUPS_GET_CONTENT = ["-1003772667019"];
 
 // ===== VALIDATE =====
 if (!apiId || !apiHash) {
@@ -52,7 +47,7 @@ async function saveArticle(article, groupId) {
     const connection = await mysql.createConnection(dbConfig);
     try {
         const [result] = await connection.execute(`
-            INSERT INTO content 
+            INSERT INTO rb_content 
             (article, binance_square_status, orbit_status, telegram_channel_status, x_status, \`group\`)
             VALUES (?,0,0,0,0,?)
         `, [article, groupId]);
@@ -86,17 +81,17 @@ async function downloadImage(client, message, id, group) {
 }
 
 // ===== GET ARTICLE =====
-async function getArticles() {
+async function getArticle() {
     const conn = await mysql.createConnection(dbConfig);
 
     const [rows] = await conn.execute(`
         SELECT id, article
-        FROM content
-        WHERE x_status = 0
+        FROM rb_content
+        WHERE telegram_channel_status = 0
         AND \`group\` = ?
         ORDER BY id DESC
         LIMIT 10
-    `, ['-1002494162336']);
+    `, ['-1003772667019']);
 
     await conn.end();
     return rows;
@@ -107,7 +102,7 @@ async function markDone(id) {
     const conn = await mysql.createConnection(dbConfig);
 
     await conn.execute(`
-        UPDATE content
+        UPDATE rb_content
         SET telegram_channel_status = 1
         WHERE id = ?
     `, [id]);
@@ -119,8 +114,8 @@ async function markDone(id) {
 
 // ===== SEND TELEGRAM =====
 async function sendTelegram(client, article) {
-    const imagePath = path.join(photoDir, `${article.id}-1002494162336.jpg`);
-
+    const imagePath = path.join(photoDir, `${article.id}-1003772667019.jpg`);
+    console.log(imagePath);
     try {
         if (fs.existsSync(imagePath)) {
             console.log('📸 Gửi ảnh');
@@ -152,18 +147,21 @@ async function runPostLoop(client) {
         try {
             console.log('🚀 Check gửi Telegram...');
 
-            const article = await getArticle();
+            const articles = await getArticle();
 
-            if (!article) {
+            if (!articles.length) {
                 console.log('❌ Không có bài');
             } else {
-                console.log(`📩 Đang gửi ID ${article.id}`);
-
-                const ok = await sendTelegram(client, article);
-
-                if (ok) {
-                    await markDone(article.id);
-                    console.log('🎯 DONE');
+                for (const article of articles) {
+                    console.log(`📩 Đang gửi ID ${article.id}`);
+            
+                    const ok = await sendTelegram(client, article);
+            
+                    if (ok) {
+                        await markDone(article.id);
+                        console.log('🎯 DONE');
+                        break; // gửi 1 bài rồi nghỉ
+                    }
                 }
             }
 
@@ -208,6 +206,9 @@ async function runPostLoop(client) {
     }
 
     console.log("✅ Telegram user ready");
+
+    const TARGET_USER_IDS = ['1933064179', '6141410671', '1075606697'];
+
     // ===== LISTEN GROUP =====
     client.addEventHandler(async (event) => {
         const message = event.message;
@@ -215,6 +216,10 @@ async function runPostLoop(client) {
 
         const text = message.message || "";
         const groupId = String(message.chatId);
+
+        const senderId = message.senderId?.toString();
+        console.log("Sender:", senderId);
+        if (!TARGET_USER_IDS.includes(senderId)) return;
 
         if (text.length < 50) return;
         if (!message.media) return;
@@ -227,7 +232,7 @@ async function runPostLoop(client) {
         await downloadImage(client, message, id, groupId);
 
     }, new NewMessage({
-        chats: GROUPS
+        chats: GROUPS_GET_CONTENT
     }));
 
     // ===== START POST LOOP =====

@@ -17,7 +17,7 @@ const proxyUrl = `http://${proxyUsername}:${proxyPassword}@${proxyHost}:${proxyP
 const httpsAgent = new HttpsProxyAgent(proxyUrl);
 
 // =======================
-const TELEGRAM_BOT_TOKEN = '7843031121:AAHR-VawHDIqnj3bUvUO3Wo_MT6w-bjzRLo';
+const TELEGRAM_BOT_TOKEN = '8337028136:AAGQ79qWQsj7xULtqp-XpKe4PzzM30RjxnI';
 const CHAT_ID = process.env.CHAT_ID;
 const LOCK_FILE = "bot.lock"; 
 const MENTIONS = process.env.MENTIONS ? JSON.parse(process.env.MENTIONS) : [];

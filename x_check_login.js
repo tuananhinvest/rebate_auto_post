@@ -1,6 +1,6 @@
 //"C:\Program Files\Google\Chrome\Application\chrome.exe" ^
-//More? --remote-debugging-port=9222 ^
-//More? --user-data-dir="D:\chrome-debug\x-profile"
+//--remote-debugging-port=9222 ^
+//--user-data-dir="D:\chrome-debug\x-profile"
 
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
@@ -21,26 +21,52 @@ async function sleep(ms) {
 
 // ===== CONNECT CHROME =====
 async function connectExisting() {
-    const browser = await puppeteer.connect({
-        browserURL: 'http://127.0.0.1:9222',
-        defaultViewport: null
-    });
+    try {
+        const browser = await puppeteer.connect({
+            browserURL: 'http://127.0.0.1:9222',
+            defaultViewport: null
+        });
 
-    const pages = await browser.pages();
-    const page = pages.length ? pages[0] : await browser.newPage();
+        console.log('✅ Connected Chrome');
 
-    await page.setExtraHTTPHeaders({
-        'Accept-Language': 'vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7'
-    });
+        const pages = await browser.pages();
 
-    try { await page.emulateTimezone('Asia/Ho_Chi_Minh'); } catch {}
+        const lastPage = pages[pages.length - 1];
+        
+        for (const p of pages) {
+            const url = p.url();
 
-    return { page };
+            // 👉 BỎ QUA TAB KHÔNG ĐÓNG ĐƯỢC
+            if (
+                url.startsWith('chrome://') ||
+                url.startsWith('devtools://') ||
+                url.startsWith('chrome-extension://')
+            ) {
+                console.log('⏭️ Skip:', url);
+                continue;
+            }
+
+            if (p !== lastPage) {
+                console.log('👉 Closing:', url);
+                await p.close();
+                console.log('👉 Close done:', url);
+                await sleep(500);
+            }
+        }
+        
+        const page = await browser.newPage();
+
+        return { page };
+
+    } catch (e) {
+        console.error('❌ Không connect được Chrome:', e.message);
+        throw e;
+    }
 }
 
 // ===== CHECK LOGIN =====
 async function checkLoginX(page) {
-    await page.goto('https://x.com/home', { waitUntil: 'networkidle2' });
+    await page.goto('https://x.com/home', { waitUntil: 'domcontentloaded' });
     return page.url().includes('/home');
 }
 
@@ -50,12 +76,12 @@ async function getArticles() {
 
     const [rows] = await conn.execute(`
         SELECT id, article
-        FROM content
+        FROM rb_content
         WHERE x_status = 0
         AND \`group\` = ?
         ORDER BY id DESC
         LIMIT 10
-    `, ['-1002494162336']);
+    `, ['-1003772667019']);
 
     await conn.end();
     return rows;
@@ -66,7 +92,7 @@ async function markDone(id) {
     const conn = await mysql.createConnection(dbConfig);
 
     await conn.execute(`
-        UPDATE content
+        UPDATE rb_content
         SET x_status = 1
         WHERE id = ?
     `, [id]);
@@ -112,7 +138,7 @@ async function inputContent(page, content) {
 
 // ===== UPLOAD IMAGE =====
 async function uploadImage(page, id) {
-    const imagePath = path.join(__dirname, 'photo', `${id}-1002494162336.jpg`);
+    const imagePath = path.join(__dirname, 'photo', `${id}-1003772667019.jpg`);
 
     if (!fs.existsSync(imagePath)) {
         console.log('⚠️ Không có ảnh → vẫn đăng');
@@ -154,7 +180,7 @@ async function clickPost(page) {
     // scroll cho chắc
     await page.evaluate(el => el.scrollIntoView({ block: 'center' }), btn);
 
-    await sleep(500);
+    await sleep(2000);
 
     await btn.click();
 
@@ -175,9 +201,9 @@ async function clickPost(page) {
 async function postOne(page, article) {
     console.log(`📝 Đăng ID ${article.id}`);
 
-    await page.goto('https://x.com/home', {
-        waitUntil: 'networkidle2'
-    });
+    //await page.goto('https://x.com/home', {
+    //    waitUntil: 'load'
+    //});
 
     const content = article.article;
 
@@ -200,6 +226,8 @@ async function runBot() {
     const { page } = await connectExisting();
 
     const isLogged = await checkLoginX(page);
+
+    console.log("Đang vào X");
 
     if (!isLogged) {
         console.log('❌ Chưa login → login tay trước');

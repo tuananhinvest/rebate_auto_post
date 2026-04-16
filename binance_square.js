@@ -10,8 +10,7 @@ const BINANCE_REF_TEXT = `
 
 ⭐️ Đăng kí tài khoản binance để nhận hoàn lại 20% tiền phí giao dịch Spot, Futures, Margin vĩnh viễn: 
 
-➡️ Link hoàn phí: https://accounts.binance.com/register?ref=KO2C41E8
-- Mã giới thiệu: KO2C41E8`;
+`;
 
 const dbConfig = {
     host: '45.77.168.11',
@@ -55,7 +54,7 @@ async function getLatestArticle() {
 
     const [rows] = await connection.execute(`
         SELECT id, article
-        FROM content
+        FROM rb_content
         WHERE binance_square_status = 0
         AND \`group\` = -1002494162336
         ORDER BY id DESC
@@ -85,7 +84,7 @@ async function markStatus(articleId, column) {
     try {
 
         await connection.execute(`
-            UPDATE content
+            UPDATE rb_content
             SET ${column} = 1
             WHERE id = ?
         `, [articleId]);

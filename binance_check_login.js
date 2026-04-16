@@ -48,6 +48,8 @@ async function checkLogin() {
             await loadCookies(page);
             await page.goto('https://www.binance.com/en/my/dashboard?type=checkLogin', { waitUntil: 'networkidle0', timeout: 120000 });
 
+            //await sleep(4*60000);
+
             if (page.url().includes('dashboard')) {
                 console.log("[CHECKLOGIN] Đăng nhập thành công!");
 
@@ -89,7 +91,7 @@ async function checkLogin() {
 
                     const screenshotPath = path.join(__dirname, 'screen_shot', 'login_screenshot.png');
                     await page.screenshot({ path: screenshotPath });
-                    await sendPhoto(screenshotPath, '⚠️ Tài khoản Binance đã bị đăng xuất. Vui lòng đăng nhập lại.');
+                    await sendPhoto(screenshotPath, '⚠️ Tài khoản Binance đã bị đăng xuất. Vui lòng đăng nhập lại @KimNhuCashback');
                     console.log('[CHECKLOGIN] Đã chụp ảnh và gửi thông báo.');
 
                     try {
