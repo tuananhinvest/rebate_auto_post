@@ -8,16 +8,18 @@ const COOKIE_PATH = path.join(__dirname, "cookies", "binance.json");
 
 const BINANCE_REF_TEXT = `
 
-⭐️ Đăng kí tài khoản binance để nhận hoàn lại 20% tiền phí giao dịch Spot, Futures, Margin vĩnh viễn: 
+⭐️ Đăng kí tài khoản binance để nhận hoàn lại 20% +++ tiền phí giao dịch Spot, Futures, Margin vĩnh viễn: 
 
-`;
+➡️ Link hoàn phí: https://accounts.binance.com/register?ref=MZJ7MZJI
+- Mã giới thiệu: MZJ7MZJI`;
 
+// ===== DB =====
 const dbConfig = {
-    host: '45.77.168.11',
-    port: '3306',
-    user: 'tuananh',
-    password: 'tuananhinvest',
-    database: 'income_data',
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD, 
+    database: process.env.DB_DATABASE,
     charset: 'utf8mb4'
 };
 
@@ -56,7 +58,7 @@ async function getLatestArticle() {
         SELECT id, article
         FROM rb_content
         WHERE binance_square_status = 0
-        AND \`group\` = -1002494162336
+        AND \`group\` = -1003772667019
         ORDER BY id DESC
         LIMIT 10
     `);
@@ -109,6 +111,8 @@ async function inputArticleContent(page, content) {
         await page.waitForSelector(selector, { visible: true });
         await page.click(selector);
 
+        await sleep(3000);
+
         await page.evaluate((text) => {
             const el = document.querySelector('.ProseMirror[contenteditable="true"]');
             el.focus();
@@ -137,7 +141,7 @@ async function inputArticleContent(page, content) {
 
         }, content);
 
-        await new Promise(r => setTimeout(r, 1500));
+        await new Promise(r => setTimeout(r, 5000));
 
         return true;
 
@@ -188,7 +192,7 @@ async function uploadCoverImage(page, articleId) {
 
     try {
 
-        const imagePath = path.join(__dirname, 'photo', `${articleId}-1002494162336.jpg`);
+        const imagePath = path.join(__dirname, 'photo', `${articleId}-1003772667019.jpg`);
 
         if (!fs.existsSync(imagePath)) {
 
@@ -302,13 +306,16 @@ async function openBinanceSquare() {
 
                 const finalContent = article.article + BINANCE_REF_TEXT;
 
+                await sleep(5000);
+
                 const contentSuccess = await inputArticleContent(page, finalContent);
+
 
                 if (!contentSuccess) continue;
 
                 await uploadCoverImage(page, article.id);
 
-                await sleep(5000);
+                await sleep(2000);
 
                 const posted = await clickPostButton(page);
 

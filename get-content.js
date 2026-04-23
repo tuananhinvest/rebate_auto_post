@@ -24,10 +24,11 @@ const stringSession = new StringSession(sessionString || "");
 
 // ===== DB =====
 const dbConfig = {
-    host: '45.77.168.11',
-    user: 'tuananh',
-    password: 'tuananhinvest',
-    database: 'income_data',
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD, 
+    database: process.env.DB_DATABASE
 };
 
 // ===== PATH =====
